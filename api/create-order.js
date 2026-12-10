@@ -1,8 +1,13 @@
 // POST /api/create-order — creates a Razorpay order for one product.
-// Body: { productId, email, name? }
+// Body: { productId, email, price?, title?, downloadUrl? }
+// Price button se bhi pass ho sakta hai (data-price), par:
+//  - product products.json me hai to SERVER ka price/title/download link lagega
+//    (button wala price ignore hoga — taaki koi browser me price na badal sake)
+//  - product catalog me nahi hai to button wala price/title/download link chalega
+//    (custom product — bina backend change ke naya product becho)
 // Returns: { orderId, amount, currency, keyId, product }
 const Razorpay = require('razorpay');
-const products = require('../products.json').products;
+const { getCatalogProduct } = require('../lib/products');
 
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', process.env.SITE_URL || '*');
@@ -16,10 +21,30 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const { productId, email } = req.body || {};
-  const product = products.find((p) => p.id === productId);
-  if (!product) return res.status(400).json({ error: 'Invalid product' });
+  if (!productId || typeof productId !== 'string') {
+    return res.status(400).json({ error: 'Invalid product' });
+  }
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Valid email required' });
+  }
+
+  const cat = getCatalogProduct(productId);
+  let product;
+  let custom = '0';
+  if (cat) {
+    product = { id: cat.id, title: cat.title, price: cat.price, downloadUrl: cat.downloadUrl };
+  } else {
+    // Custom product — sab kuch button se aata hai.
+    const price = Number(req.body.price);
+    const title = (req.body.title || '').trim();
+    const downloadUrl = (req.body.downloadUrl || '').trim();
+    if (!Number.isFinite(price) || price <= 0 || !title || !/^https?:\/\//.test(downloadUrl)) {
+      return res.status(400).json({
+        error: 'New product needs price, title and download link in the button (data-price, data-title, data-download) or add it to products.json',
+      });
+    }
+    product = { id: productId, title, price, downloadUrl };
+    custom = '1';
   }
 
   try {
@@ -29,10 +54,17 @@ module.exports = async (req, res) => {
     });
 
     const order = await razorpay.orders.create({
-      amount: product.price * 100, // paise
+      amount: Math.round(product.price * 100), // paise
       currency: 'INR',
       receipt: `sb_${productId}_${Date.now()}`,
-      notes: { productId: product.id, email },
+      notes: {
+        productId: product.id,
+        email,
+        title: product.title,
+        price: String(product.price),
+        downloadUrl: product.downloadUrl || '',
+        custom,
+      },
     });
 
     return res.status(200).json({

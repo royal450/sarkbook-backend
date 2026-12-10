@@ -13,6 +13,15 @@
 //      freelance-blueprint, zero-to-funded, no-code-playbook, wealth-architecture,
 //      client-closing-framework, digital-monopoly, notion-life-os, solopreneur-manual
 //
+//    Price button me hi pass karo — backend change nahi karna padega:
+//      <button data-buy="freelance-blueprint" data-price="499">Buy — ₹499</button>
+//    Naya product bhi button se hi becho (bina products.json chhede):
+//      <button data-buy="my-new-guide" data-price="299" data-title="My New Guide"
+//        data-download="https://drive.google.com/...">Buy — ₹299</button>
+//    NOTE: products.json wala product ho to server ka price lagega (button wala
+//    ignore hoga — taaki koi browser me price badal ke kam pay na kar sake).
+//    Button wala price sirf naye (custom) product ke liye chalta hai.
+//
 // 3. (Optional) Price apne aap bharne ke liye:
 //      <span data-price-for="freelance-blueprint"></span>  ->  "₹499" likh dega
 //
@@ -37,14 +46,23 @@
     return email;
   }
 
-  async function buy(productId) {
+  async function buy(productId, btn) {
     var email = buyerEmail();
     if (!email) { alert('Sahi email daalo, download link usi par jayega.'); return; }
+
+    // Price button se bhi pass ho sakta hai: data-price="499"
+    // data-title + data-download ke saath naya product bhi button se hi bech sakte ho.
+    var extra = {};
+    if (btn) {
+      if (btn.dataset.price) extra.price = btn.dataset.price;
+      if (btn.dataset.title) extra.title = btn.dataset.title;
+      if (btn.dataset.download) extra.downloadUrl = btn.dataset.download;
+    }
 
     var orderRes = await fetch(API + '/api/create-order', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId: productId, email: email }),
+      body: JSON.stringify({ productId: productId, email: email, ...extra }),
     });
     var order = await orderRes.json();
     if (!orderRes.ok) { alert(order.error || 'Order nahi ban paya, phir try karo.'); return; }
@@ -93,7 +111,7 @@
     document.querySelectorAll('[data-buy]').forEach(function (btn) {
       if (btn.dataset.sbBound) return;
       btn.dataset.sbBound = '1';
-      btn.addEventListener('click', function (e) { e.preventDefault(); buy(btn.dataset.buy); });
+      btn.addEventListener('click', function (e) { e.preventDefault(); buy(btn.dataset.buy, btn); });
     });
   }
 

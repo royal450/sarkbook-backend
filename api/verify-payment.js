@@ -1,10 +1,13 @@
 // POST /api/verify-payment — verifies Razorpay payment signature, then
 // emails the download link and returns it so the site can show a Download button.
 // Body: { razorpay_order_id, razorpay_payment_id, razorpay_signature, productId, email, name? }
+// Product resolve: pehle Razorpay order ke notes se (create-order ne wahi likha
+// tha — catalog price ya button wala custom price), phir products.json.
 // Returns: { success: true, downloadUrl, productTitle } on verified payment.
 const crypto = require('crypto');
+const Razorpay = require('razorpay');
 const { Resend } = require('resend');
-const products = require('../products.json').products;
+const { resolveProduct } = require('../lib/products');
 
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', process.env.SITE_URL || '*');
@@ -19,13 +22,8 @@ module.exports = async (req, res) => {
 
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature, productId, email, name } = req.body || {};
 
-  const product = products.find((p) => p.id === productId);
-  if (!product) return res.status(400).json({ error: 'Invalid product' });
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
     return res.status(400).json({ error: 'Missing payment details' });
-  }
-  if (!product.downloadUrl) {
-    return res.status(500).json({ error: 'Download link not configured for this product yet' });
   }
 
   // Verify Razorpay signature: HMAC-SHA256(order_id + "|" + payment_id) with key secret.
@@ -36,6 +34,24 @@ module.exports = async (req, res) => {
 
   if (expected !== razorpay_signature) {
     return res.status(400).json({ error: 'Payment verification failed' });
+  }
+
+  // Order fetch karo — notes me product ka price/title/download link hai.
+  let product = null;
+  try {
+    const razorpay = new Razorpay({
+      key_id: process.env.RAZORPAY_KEY_ID,
+      key_secret: process.env.RAZORPAY_KEY_SECRET,
+    });
+    const order = await razorpay.orders.fetch(razorpay_order_id);
+    product = resolveProduct(productId, order.notes || {});
+  } catch (err) {
+    console.error('order fetch failed:', err);
+    return res.status(500).json({ error: 'Could not fetch order details' });
+  }
+
+  if (!product || !product.downloadUrl) {
+    return res.status(500).json({ error: 'Download link not configured for this product yet' });
   }
 
   // Payment verified — email the download link.

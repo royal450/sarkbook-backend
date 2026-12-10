@@ -50,6 +50,21 @@ Payment lega, verify karega, email bhejega, aur website par Download button dikh
    ```
    Bas. Button khud Buy button ban jayega — click -> Razorpay popup -> verify -> Download button + email.
 
+### Price button me hi pass karo (backend change nahi karna padega)
+
+```html
+<button data-buy="freelance-blueprint" data-price="499">Buy — ₹499</button>
+```
+
+Naya product bhi button se hi becho — `products.json` chhede bina:
+
+```html
+<button data-buy="my-new-guide" data-price="299" data-title="My New Guide"
+  data-download="https://drive.google.com/...">Buy — ₹299</button>
+```
+
+> Security note: product `products.json` me hai to **server ka price** lagega, button wala price ignore hoga — taaki koi browser me price badal ke kam pay na kar sake. Button wala price sirf naye (custom) product ke liye chalta hai. Fixed price lock karna ho to product ko `products.json` me daal do.
+
 Optional (bina extra code ke):
 - Price apne aap bharne ke liye: `<span data-price-for="freelance-blueprint"></span>` -> `₹499` likh dega
 - Email input ho to: `<input data-buyer-email type="email">` — uski value use hogi, warna prompt puchega
