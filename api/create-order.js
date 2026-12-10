@@ -42,6 +42,7 @@ module.exports = async (req, res) => {
     product = { id: productId, title, price, downloadUrl };
     custom = '1';
   }
+  const description = (req.body.description || '').trim();
 
   try {
     const razorpay = new Razorpay({
@@ -59,6 +60,7 @@ module.exports = async (req, res) => {
         title: product.title,
         price: String(product.price),
         downloadUrl: product.downloadUrl || '',
+        description,
         custom,
       },
     });

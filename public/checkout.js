@@ -1,42 +1,77 @@
-// SharkBookMedia checkout — ZERO-CONFIG. Bas website me link karo, button me
-// product assign karo, sab set. Baar-baar code likhne ki zarurat nahi.
+// SharkBookMedia checkout — SINGLE FILE. Bas ye ek file link karo, sab auto-set.
+// Backend dobara dekhne ki zarurat nahi — wo Vercel par chal raha hai, ye file
+// sirf usse baat karti hai.
 //
-// 1. Site ke <head> ya </body> se pehle ye 2 lines daalo:
-//      <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-//      <script src="https://<tumhara-vercel-domain>/checkout.js"></script>
-//    (API base script ki apni URL se auto-detect hota hai — data-api dena optional hai.
-//     Alag domain ho to data-api="https://<tumhara-vercel-domain>" add kar do.)
+// LINK (GitHub se, jsDelivr CDN):
+//   <script src="https://cdn.jsdelivr.net/gh/royal450/sarkbook-backend@main/public/checkout.js"></script>
 //
-// 2. Har Buy button par bas ye attribute laga do — onclick likhne ki zarurat nahi:
-//      <button data-buy="freelance-blueprint">Buy Now</button>
-//    Product ids (products.json wale):
-//      freelance-blueprint, zero-to-funded, no-code-playbook, wealth-architecture,
-//      client-closing-framework, digital-monopoly, notion-life-os, solopreneur-manual
+// BUTTON — price, title, description sab button se hi uth jayega:
+//   <button data-buy data-price="499" data-title="The Freelance Blueprint"
+//     data-description="Zero to freelance guide" data-download="https://...">Buy Now</button>
 //
-//    Price button me hi pass karo — backend change nahi karna padega:
-//      <button data-buy="freelance-blueprint" data-price="499">Buy — ₹499</button>
-//    Naya product bhi button se hi becho (bina products.json chhede):
-//      <button data-buy="my-new-guide" data-price="299" data-title="My New Guide"
-//        data-download="https://drive.google.com/...">Buy — ₹299</button>
-//    NOTE: products.json wala product ho to server ka price lagega (button wala
-//    ignore hoga — taaki koi browser me price badal ke kam pay na kar sake).
-//    Button wala price sirf naye (custom) product ke liye chalta hai.
-//
-// 3. (Optional) Price apne aap bharne ke liye:
-//      <span data-price-for="freelance-blueprint"></span>  ->  "₹499" likh dega
-//
-// 4. (Optional) Email input ho to uski value use hogi, warna prompt puchega:
-//      <input data-buyer-email type="email" placeholder="Your email">
+// AUTO RULES (kuch bhi extra likhne ki zarurat nahi):
+// - price: data-price se; nahi ho to button ke text me "₹499" likha ho to wahi uth jayega
+// - title: data-title se; nahi ho to button ke paas wali heading ya button ka text
+// - description: data-description se — Razorpay popup me dikhega
+// - download link: data-download se
+// - product id: data-buy ki value; nahi di to title se auto-slug ban jayega
+// - button par price apne aap likh jayega agar text me pehle se nahi hai
+// - email: [data-buyer-email] input ho to usse, warna prompt puchega
+// - Razorpay ki script bhi ye file khud load kar leti hai — dusri line ki zarurat nahi
 //
 // Flow: button click -> create-order -> Razorpay popup -> verify-payment
 //       -> Download button popup me + download link email par.
 (function () {
   var script = document.currentScript;
-  var API = (script && script.dataset && script.dataset.api) || '';
-  if (!API && script && script.src) {
-    try { API = new URL(script.src).origin; } catch (e) { /* ignore */ }
+  // API base: data-api se, warna yahi default (Vercel deploy ke baad update hota hai).
+  var API = (script && script.dataset && script.dataset.api) || 'https://<your-vercel-domain>';
+
+  function cleanPrice(v) {
+    if (v == null) return null;
+    var n = parseInt(String(v).replace(/[^0-9]/g, ''), 10);
+    return isNaN(n) || n <= 0 ? null : n;
   }
-  if (!API) API = 'https://<your-vercel-domain>';
+
+  function priceFromText(text) {
+    if (!text) return null;
+    var m = text.match(/(?:₹|Rs\.?|INR)\s*([\d,]+)/i);
+    return m ? cleanPrice(m[1]) : null;
+  }
+
+  function slugify(s) {
+    return String(s || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'product';
+  }
+
+  function closestHeading(btn) {
+    var card = btn.closest('[data-product-card], article, .card, .product, li, div');
+    if (card) {
+      var h = card.querySelector('h1, h2, h3');
+      if (h && h.textContent.trim()) return h.textContent.trim();
+    }
+    return null;
+  }
+
+  // Button se sab kuch nikaalo — price, title, description, download, id.
+  function readButton(btn) {
+    var text = (btn.textContent || '').trim();
+    var price = cleanPrice(btn.dataset.price) || priceFromText(text);
+    var title = (btn.dataset.title || '').trim() || closestHeading(btn) || text.replace(/(?:₹|Rs\.?|INR)\s*[\d,]+/gi, '').replace(/buy now|buy|order/gi, '').trim() || 'Product';
+    var id = (btn.dataset.buy || '').trim() || slugify(title);
+    return {
+      id: id,
+      price: price,
+      title: title,
+      description: (btn.dataset.description || '').trim(),
+      downloadUrl: (btn.dataset.download || '').trim(),
+    };
+  }
+
+  // Button par price apne aap likh do agar text me nahi hai.
+  function autoLabel(btn, info) {
+    if (info.price && !/(₹|Rs\.?)/.test(btn.textContent)) {
+      btn.textContent = (btn.textContent.trim() || 'Buy Now') + ' — ₹' + info.price;
+    }
+  }
 
   function buyerEmail() {
     var input = document.querySelector('[data-buyer-email]') || document.getElementById('buyer-email');
@@ -46,33 +81,41 @@
     return email;
   }
 
-  async function buy(productId, btn) {
+  function loadRazorpay() {
+    if (window.Razorpay) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('Razorpay load nahi hua')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function buy(btn) {
+    var info = readButton(btn);
+    if (!info.price) { alert('Is button par price nahi mila — data-price="499" ya text me ₹499 likho.'); return; }
+    if (!info.downloadUrl && !info.id) { alert('Download link nahi mila.'); return; }
+
     var email = buyerEmail();
     if (!email) { alert('Sahi email daalo, download link usi par jayega.'); return; }
-
-    // Price button se bhi pass ho sakta hai: data-price="499"
-    // data-title + data-download ke saath naya product bhi button se hi bech sakte ho.
-    var extra = {};
-    if (btn) {
-      if (btn.dataset.price) extra.price = btn.dataset.price;
-      if (btn.dataset.title) extra.title = btn.dataset.title;
-      if (btn.dataset.download) extra.downloadUrl = btn.dataset.download;
-    }
 
     var orderRes = await fetch(API + '/api/create-order', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId: productId, email: email, ...extra }),
+      body: JSON.stringify({ productId: info.id, email: email, price: info.price, title: info.title, description: info.description, downloadUrl: info.downloadUrl }),
     });
     var order = await orderRes.json();
     if (!orderRes.ok) { alert(order.error || 'Order nahi ban paya, phir try karo.'); return; }
+
+    try { await loadRazorpay(); } catch (e) { alert('Razorpay load nahi hua, net check karke phir try karo.'); return; }
 
     var rzp = new Razorpay({
       key: order.keyId,
       amount: order.amount,
       currency: order.currency,
       name: 'SharkBookMedia',
-      description: order.product.title,
+      description: info.description || order.product.title,
       order_id: order.orderId,
       prefill: { email: email },
       theme: { color: '#111111' },
@@ -80,7 +123,7 @@
         var verifyRes = await fetch(API + '/api/verify-payment', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature, productId: productId, email: email }),
+          body: JSON.stringify({ razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature, productId: info.id, email: email }),
         });
         var result = await verifyRes.json();
         if (!verifyRes.ok || !result.success) {
@@ -109,9 +152,11 @@
   // Auto-bind: har [data-buy] button khud Buy button ban jata hai.
   function bindButtons() {
     document.querySelectorAll('[data-buy]').forEach(function (btn) {
+      var info = readButton(btn);
+      autoLabel(btn, info);
       if (btn.dataset.sbBound) return;
       btn.dataset.sbBound = '1';
-      btn.addEventListener('click', function (e) { e.preventDefault(); buy(btn.dataset.buy, btn); });
+      btn.addEventListener('click', function (e) { e.preventDefault(); buy(btn); });
     });
   }
 
@@ -143,5 +188,5 @@
     new MutationObserver(function () { bindButtons(); }).observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  window.SharkBookCheckout = { buy: buy };
+  window.SharkBookCheckout = { buy: function (btn) { buy(btn); } };
 })();

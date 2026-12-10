@@ -57,19 +57,31 @@ SITE_URL=https://sharkbookmedia.web.app,https://dusri-site.web.app
 3. **Download links** — `products.json` me har product ka `downloadUrl` bharo (PDF/Drive link). Abhi khaali hai — bina link ke payment verify hoga par download nahi milega.
 4. **Redeploy** karo Vercel se (env vars / products.json change ke baad).
 
-## Site par lagana (sharkbookmedia.web.app) — bas 2 steps, baar-baar kuch nahi
+## Site par lagana — SINGLE FILE, bas ek line (backend dobara dekhna nahi padega)
 
-1. Site me **ek baar** ye 2 lines daalo (head ya body end):
-   ```html
-   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-   <script src="https://<tumhara-vercel-domain>/checkout.js"></script>
-   ```
-2. Har Buy button par bas product id assign karo — `onclick` likhne ki zarurat nahi:
-   ```html
-   <button data-buy="freelance-blueprint">Buy Now</button>
-   <button data-buy="zero-to-funded">Buy Now</button>
-   ```
-   Bas. Button khud Buy button ban jayega — click -> Razorpay popup -> verify -> Download button + email.
+Har website me bas ye **ek line** daalo — Razorpay ki script bhi ye file khud load kar leti hai:
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/royal450/sarkbook-backend@main/public/checkout.js"></script>
+```
+
+Phir button me price, title, description, download link likh do — sab apne aap set:
+
+```html
+<button data-buy data-price="499" data-title="The Freelance Blueprint"
+  data-description="Zero to freelance guide" data-download="https://drive.google.com/...">Buy Now</button>
+```
+
+Auto rules:
+- **price** — `data-price` se; nahi ho to button ke text me `₹499` likha ho to wahi uth jayega; button par price apne aap likh bhi jayega
+- **title** — `data-title` se; nahi ho to button ke paas wali heading ya button ka text
+- **description** — `data-description` se, Razorpay popup me dikhega
+- **download link** — `data-download` se
+- **product id** — `data-buy` ki value; nahi di to title se auto-slug
+- **email** — `[data-buyer-email]` input ho to usse, warna prompt puchega
+
+Purane products ke liye `data-buy="freelance-blueprint"` (id) bhi chalta hai — unka price
+server se lock rahega.
 
 ### Price button me hi pass karo (backend change nahi karna padega)
 
