@@ -33,7 +33,7 @@ daal do, JSON banane ki zarurat nahi:
 
 ```html
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script src="https://<tumhara-vercel-domain>/checkout.js"></script>
+<script src="https://sarkbook-backend.vercel.app/checkout.js"></script>
 
 <button data-buy="kuch-bhi-id" data-price="299" data-title="Mera Product"
   data-download="https://drive.google.com/...">Buy — ₹299</button>

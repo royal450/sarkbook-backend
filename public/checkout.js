@@ -24,7 +24,7 @@
 (function () {
   var script = document.currentScript;
   // API base: data-api se, warna yahi default (Vercel deploy ke baad update hota hai).
-  var API = (script && script.dataset && script.dataset.api) || 'https://<your-vercel-domain>';
+  var API = (script && script.dataset && script.dataset.api) || 'https://sarkbook-backend.vercel.app';
 
   function cleanPrice(v) {
     if (v == null) return null;
