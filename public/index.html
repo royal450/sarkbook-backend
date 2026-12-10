@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SharkBookMedia Backend</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111; color: #fff; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  .box { max-width: 520px; }
+  h1 { margin: 0 0 8px; font-size: 28px; }
+  p { color: #bbb; line-height: 1.6; }
+  code { background: #222; padding: 2px 8px; border-radius: 6px; color: #EAB308; }
+  .ok { color: #22c55e; font-weight: bold; }
+  ul { list-style: none; padding: 0; text-align: left; }
+  li { background: #1c1c1c; margin: 8px 0; padding: 10px 14px; border-radius: 8px; }
+  li code { background: none; padding: 0; }
+  a { color: #EAB308; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>SharkBookMedia Backend</h1>
+  <p>Status: <span class="ok" id="status">checking…</span></p>
+  <p>Payment + verification + email delivery API. Website par bas <code>checkout.js</code> link karo.</p>
+  <ul>
+    <li><code>GET /api/products</code> — product list</li>
+    <li><code>POST /api/create-order</code> — Razorpay order</li>
+    <li><code>POST /api/verify-payment</code> — verify + email download link</li>
+    <li><code>/checkout.js</code> — <a href="/checkout.js">single-file checkout</a></li>
+  </ul>
+  <p id="products"></p>
+</div>
+<script>
+  fetch('/api/products')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      document.getElementById('status').textContent = 'API running ✅';
+      document.getElementById('products').textContent = d.products ? d.products.length + ' products loaded' : '';
+    })
+    .catch(function () {
+      document.getElementById('status').textContent = 'API not reachable';
+    });
+</script>
+</body>
+</html>
