@@ -1,0 +1,54 @@
+# SarkBookMedia backend — Razorpay + auto-delivery (Vercel, free tier)
+
+Payment lega, verify karega, email bhejega, aur website par Download button dikhayega.
+
+## Kya banata hai
+
+- `POST /api/create-order` — Razorpay order banata hai (amount paise me)
+- `POST /api/verify-payment` — Razorpay signature verify karta hai (HMAC-SHA256),
+  phir Resend se customer ko download link email karta hai, aur download URL
+  wapas deta hai taaki site par Download button dikh sake
+- `GET /api/products` — product list (id, title, price)
+- `public/checkout.js` — site par lagane wala snippet (Buy button -> Razorpay popup -> verify -> Download button)
+
+## Products (site se liye gaye)
+
+| id | title | price |
+| --- | --- | --- |
+| freelance-blueprint | The Freelance Blueprint | ₹499 |
+| zero-to-funded | Zero To Funded | ₹799 |
+| no-code-playbook | The No-Code Playbook | ₹599 |
+| wealth-architecture | Wealth Architecture | ₹399 |
+| client-closing-framework | Client Closing Framework | ₹299 |
+| digital-monopoly | Digital Monopoly | ₹699 |
+| notion-life-os | Notion Life OS System | ₹199 |
+| solopreneur-manual | The Solopreneur Manual | ₹449 |
+
+## Setup (pehle test keys se, phir live keys)
+
+1. **Vercel**: vercel.com par `royal450/sarkbook-backend` repo import karo (Add New Project -> Import Git Repository). Framework: Other. Deploy.
+2. **Env vars** (Vercel dashboard -> Project -> Settings -> Environment Variables) — **kabhi code me mat dalna**:
+   - `RAZORPAY_KEY_ID` — Razorpay Dashboard -> Settings -> API Keys (pehle Test mode keys)
+   - `RAZORPAY_KEY_SECRET` — wahi se (secret — sirf yahin)
+   - `RESEND_API_KEY` — resend.com se free API key (100 emails/day free)
+   - `FROM_EMAIL` — `SharkBookMedia <onboarding@resend.dev>` (test ke liye; apna domain verify karne ke baad apna email daalo)
+   - `SITE_URL` — `https://sharkbookmedia.web.app`
+3. **Download links** — `products.json` me har product ka `downloadUrl` bharo (PDF/Drive link). Abhi khaali hai — bina link ke payment verify hoga par download nahi milega.
+4. **Redeploy** karo Vercel se (env vars / products.json change ke baad).
+
+## Site par lagana (sharkbookmedia.web.app)
+
+1. `<head>` me: `<script src="https://checkout.razorpay.com/v1/checkout.js"></script>`
+2. Vercel domain se checkout.js: `<script src="https://<tumhara-vercel-domain>/checkout.js" data-api="https://<tumhara-vercel-domain>"></script>`
+3. Har Buy button par: `onclick="SharkBookCheckout.buy('freelance-blueprint')"` (product id badal do)
+
+## Test karna
+
+1. Razorpay **Test mode** keys use karo, test card `4111 1111 1111 1111` se pay karo.
+2. Payment ke baad Download button dikhna chahiye + email aana chahiye.
+3. Sab sahi ho to Razorpay **Live mode** keys daal ke redeploy karo.
+
+## Note
+
+- WhatsApp delivery is site par likha hai, par is backend me sirf Email + on-site Download button hai — WhatsApp Business API alag setup mangta hai (Meta approval + paid), wo baad me add hoga.
+- Secret key kabhi frontend/site code me mat dalna.

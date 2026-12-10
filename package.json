@@ -1,0 +1,1 @@
+{"dependencies":{"razorpay":"^2.9.6","resend":"^4.0.1"},"description":"Backend for SharkBookMedia — Razorpay checkout, payment verification, email delivery with download link (Vercel serverless functions)","name":"sarkbook-backend","private":true,"scripts":{"dev":"vercel dev"},"type":"commonjs","version":"1.0.0"}
