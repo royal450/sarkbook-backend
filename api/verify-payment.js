@@ -5,18 +5,14 @@
 // tha — catalog price ya button wala custom price), phir products.json.
 // Returns: { success: true, downloadUrl, productTitle } on verified payment.
 const crypto = require('crypto');
+const { cors } = require('../lib/cors');
 const Razorpay = require('razorpay');
 const { Resend } = require('resend');
 const { resolveProduct } = require('../lib/products');
 
-function cors(res) {
-  res.setHeader('Access-Control-Allow-Origin', process.env.SITE_URL || '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-}
 
 module.exports = async (req, res) => {
-  cors(res);
+  cors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 

@@ -7,16 +7,12 @@
 //    (custom product — bina backend change ke naya product becho)
 // Returns: { orderId, amount, currency, keyId, product }
 const Razorpay = require('razorpay');
+const { cors } = require('../lib/cors');
 const { getCatalogProduct } = require('../lib/products');
 
-function cors(res) {
-  res.setHeader('Access-Control-Allow-Origin', process.env.SITE_URL || '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-}
 
 module.exports = async (req, res) => {
-  cors(res);
+  cors(req, res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 

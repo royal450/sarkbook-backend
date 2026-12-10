@@ -24,6 +24,27 @@ Payment lega, verify karega, email bhejega, aur website par Download button dikh
 | notion-life-os | Notion Life OS System | ₹199 |
 | solopreneur-manual | The Solopreneur Manual | ₹449 |
 
+## Kya har website ke liye alag JSON/backend chahiye? Nahi.
+
+Ek hi backend sab websites par chalega. `products.json` sirf SharkBookMedia ke
+8 fixed-price products ke liye hai — price lock karne ke liye. Kisi bhi dusri
+website par bas wahi checkout.js link karo aur button me price/title/download
+daal do, JSON banane ki zarurat nahi:
+
+```html
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://<tumhara-vercel-domain>/checkout.js"></script>
+
+<button data-buy="kuch-bhi-id" data-price="299" data-title="Mera Product"
+  data-download="https://drive.google.com/...">Buy — ₹299</button>
+```
+
+Bas `SITE_URL` env var me dusri website ka domain comma se add kar do:
+
+```
+SITE_URL=https://sharkbookmedia.web.app,https://dusri-site.web.app
+```
+
 ## Setup (pehle test keys se, phir live keys)
 
 1. **Vercel**: vercel.com par `royal450/sarkbook-backend` repo import karo (Add New Project -> Import Git Repository). Framework: Other. Deploy.
