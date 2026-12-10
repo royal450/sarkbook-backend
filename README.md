@@ -36,11 +36,23 @@ Payment lega, verify karega, email bhejega, aur website par Download button dikh
 3. **Download links** — `products.json` me har product ka `downloadUrl` bharo (PDF/Drive link). Abhi khaali hai — bina link ke payment verify hoga par download nahi milega.
 4. **Redeploy** karo Vercel se (env vars / products.json change ke baad).
 
-## Site par lagana (sharkbookmedia.web.app)
+## Site par lagana (sharkbookmedia.web.app) — bas 2 steps, baar-baar kuch nahi
 
-1. `<head>` me: `<script src="https://checkout.razorpay.com/v1/checkout.js"></script>`
-2. Vercel domain se checkout.js: `<script src="https://<tumhara-vercel-domain>/checkout.js" data-api="https://<tumhara-vercel-domain>"></script>`
-3. Har Buy button par: `onclick="SharkBookCheckout.buy('freelance-blueprint')"` (product id badal do)
+1. Site me **ek baar** ye 2 lines daalo (head ya body end):
+   ```html
+   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+   <script src="https://<tumhara-vercel-domain>/checkout.js"></script>
+   ```
+2. Har Buy button par bas product id assign karo — `onclick` likhne ki zarurat nahi:
+   ```html
+   <button data-buy="freelance-blueprint">Buy Now</button>
+   <button data-buy="zero-to-funded">Buy Now</button>
+   ```
+   Bas. Button khud Buy button ban jayega — click -> Razorpay popup -> verify -> Download button + email.
+
+Optional (bina extra code ke):
+- Price apne aap bharne ke liye: `<span data-price-for="freelance-blueprint"></span>` -> `₹499` likh dega
+- Email input ho to: `<input data-buyer-email type="email">` — uski value use hogi, warna prompt puchega
 
 ## Test karna
 
