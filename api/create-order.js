@@ -8,7 +8,7 @@
 // Returns: { orderId, amount, currency, keyId, product }
 const Razorpay = require('razorpay');
 const { cors } = require('../lib/cors');
-const { getCatalogProduct } = require('../lib/products');
+const { resolveProduct } = require('../lib/products');
 
 
 module.exports = async (req, res) => {
@@ -24,10 +24,12 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: 'Valid email required' });
   }
 
-  const cat = getCatalogProduct(productId);
+  const cat = resolveProduct(productId, {});
   let product;
   let custom = '0';
   if (cat) {
+    // Catalog product: price + download link locked server-side
+    // (link comes from the DOWNLOAD_LINKS env var, never from the button).
     product = { id: cat.id, title: cat.title, price: cat.price, downloadUrl: cat.downloadUrl };
   } else {
     // Custom product — sab kuch button se aata hai.

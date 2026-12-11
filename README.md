@@ -54,8 +54,13 @@ SITE_URL=https://sharkbookmedia.web.app,https://dusri-site.web.app
    - `RESEND_API_KEY` — resend.com se free API key (100 emails/day free)
    - `FROM_EMAIL` — `SharkBookMedia <onboarding@resend.dev>` (test ke liye; apna domain verify karne ke baad apna email daalo)
    - `SITE_URL` — `https://sharkbookmedia.web.app`
-3. **Download links** — `products.json` me har product ka `downloadUrl` bharo (PDF/Drive link). Abhi khaali hai — bina link ke payment verify hoga par download nahi milega.
-4. **Redeploy** karo Vercel se (env vars / products.json change ke baad).
+3. **Download links — ek env var me** (repo me kabhi mat daalna):
+   Vercel me ek aur variable add karo — `DOWNLOAD_LINKS` — value me saare links ka JSON:
+   ```json
+   {"freelance-blueprint":"https://...","zero-to-funded":"https://...","no-code-playbook":"https://...","wealth-architecture":"https://...","client-closing-framework":"https://...","digital-monopoly":"https://...","notion-life-os":"https://...","solopreneur-manual":"https://..."}
+   ```
+   Link sirf verified payment ke baad milega — `/api/products` links kabhi nahi dikhata, aur repo me links hain hi nahi.
+4. **Redeploy** karo Vercel se (env vars change ke baad).
 
 ## Site par lagana — SINGLE FILE, bas ek line (backend dobara dekhna nahi padega)
 
